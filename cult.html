@@ -1,0 +1,1116 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Государственное управление в сфере культуры РФ — Интерактивная схема</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --dot: #d6dde6;
+      --card: #ffffff;
+      --text: #111827;
+      --muted: #4b5563;
+      --border: #d1d5db;
+      --navy: #162a45;
+      --blue: #2563eb;
+      --red: #b91c1c;
+      --slate: #475569;
+      --teal: #0f766e;
+      --amber: #b45309;
+      --purple: #6d28d9;
+      --shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
+      --shadow-hover: 0 10px 24px rgba(15, 23, 42, 0.14);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      overflow: hidden;
+      height: 100vh;
+      width: 100vw;
+      user-select: none;
+    }
+
+    /* Верхняя панель управления */
+    .topbar {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      height: 56px;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      z-index: 30;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 14px;
+      color: var(--navy);
+      white-space: nowrap;
+    }
+    .brand-badge {
+      background: var(--navy);
+      color: #fff;
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 4px;
+      letter-spacing: 0.04em;
+    }
+
+    .nav-pills {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .nav-pills::-webkit-scrollbar { display: none; }
+
+    .pill {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 6px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+    .pill:hover {
+      background: #eef2ff;
+      border-color: #93c5fd;
+      color: #1d4ed8;
+    }
+
+    .zoom-controls {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .zoom-btn {
+      width: 30px; height: 30px;
+      border: 1px solid var(--border);
+      background: #fff;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 14px;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .zoom-btn:hover { background: #f3f4f6; }
+    .zoom-val {
+      font-size: 12px;
+      font-weight: 600;
+      min-width: 44px;
+      text-align: center;
+      color: var(--muted);
+    }
+
+    /* Бесконечный холст */
+    #viewport {
+      position: fixed;
+      top: 56px; left: 0; right: 0; bottom: 0;
+      overflow: hidden;
+      cursor: grab;
+      background-color: var(--bg);
+      background-image: radial-gradient(var(--dot) 1.2px, transparent 1.2px);
+      background-size: 24px 24px;
+    }
+    #viewport.grabbing { cursor: grabbing; }
+
+    #board {
+      position: absolute;
+      top: 0; left: 0;
+      width: 2400px;
+      height: 1900px;
+      transform-origin: 0 0;
+    }
+
+    /* SVG слой связей */
+    #edges-svg {
+      position: absolute;
+      top: 0; left: 0;
+      width: 2400px;
+      height: 1900px;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* Фреймы-зоны */
+    .zone {
+      position: absolute;
+      border: 1.5px dashed #cbd5e1;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.45);
+      z-index: 0;
+    }
+    .zone-title {
+      position: absolute;
+      top: -12px;
+      left: 16px;
+      background: var(--bg);
+      padding: 2px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--slate);
+      border-radius: 4px;
+      border: 1px solid #cbd5e1;
+    }
+
+    /* Карточки узлов */
+    .node {
+      position: absolute;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-top: 4px solid var(--navy);
+      border-radius: 10px;
+      padding: 12px 14px;
+      box-shadow: var(--shadow);
+      cursor: pointer;
+      z-index: 2;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+    }
+    .node:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-hover);
+    }
+    .node.active {
+      outline: 2.5px solid var(--blue);
+      outline-offset: 2px;
+    }
+
+    .node-tag {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin-bottom: 4px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .node-title {
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1.25;
+      color: var(--text);
+      margin-bottom: 4px;
+    }
+    .node-sub {
+      font-size: 12px;
+      line-height: 1.35;
+      color: var(--muted);
+    }
+    .node-hint {
+      margin-top: 8px;
+      font-size: 11px;
+      color: var(--blue);
+      font-weight: 600;
+    }
+
+    /* Цветовые акценты уровней */
+    .c-navy { border-top-color: var(--navy); }
+    .c-blue { border-top-color: var(--blue); }
+    .c-red { border-top-color: var(--red); background: #fffafa; }
+    .c-slate { border-top-color: var(--slate); }
+    .c-teal { border-top-color: var(--teal); }
+    .c-amber { border-top-color: var(--amber); }
+    .c-purple { border-top-color: var(--purple); }
+
+    /* Аналитические блоки на доске */
+    .analytics-card {
+      position: absolute;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 18px 20px;
+      box-shadow: var(--shadow);
+      z-index: 2;
+    }
+    .analytics-card h3 {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--navy);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .kpi-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+    .kpi-num {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--navy);
+    }
+    .kpi-label {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
+      line-height: 1.3;
+    }
+    .bar-row {
+      margin-bottom: 10px;
+    }
+    .bar-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      margin-bottom: 4px;
+      font-weight: 600;
+    }
+    .bar-track {
+      height: 8px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      background: var(--blue);
+      border-radius: 999px;
+    }
+
+    .insight-item {
+      padding: 10px 12px;
+      border-left: 3px solid var(--red);
+      background: #fff8f8;
+      border-radius: 0 8px 8px 0;
+      margin-bottom: 10px;
+    }
+    .insight-item:last-child { margin-bottom: 0; }
+    .insight-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #7f1d1d;
+      margin-bottom: 3px;
+    }
+    .insight-text {
+      font-size: 12px;
+      color: #374151;
+      line-height: 1.4;
+    }
+
+    /* Боковая панель деталей (Drawer) */
+    #drawer {
+      position: fixed;
+      top: 56px; right: 0; bottom: 0;
+      width: 400px;
+      max-width: 92vw;
+      background: #ffffff;
+      border-left: 1px solid var(--border);
+      box-shadow: -8px 0 30px rgba(15, 23, 42, 0.12);
+      z-index: 40;
+      transform: translateX(100%);
+      transition: transform 0.22s ease;
+      display: flex;
+      flex-direction: column;
+      user-select: text;
+    }
+    #drawer.open { transform: translateX(0); }
+
+    .drawer-head {
+      padding: 16px 18px;
+      border-bottom: 1px solid #e5e7eb;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    .drawer-close {
+      border: 1px solid var(--border);
+      background: #fff;
+      width: 30px; height: 30px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+    .drawer-body {
+      padding: 16px 18px;
+      overflow-y: auto;
+      flex: 1;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    .drawer-section {
+      margin-bottom: 16px;
+    }
+    .drawer-section h4 {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .drawer-section ul {
+      padding-left: 16px;
+    }
+    .drawer-section li {
+      margin-bottom: 5px;
+    }
+    .npa-link {
+      display: inline-block;
+      margin: 4px 6px 4px 0;
+      padding: 5px 9px;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      color: #1d4ed8;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .npa-link:hover { background: #dbeafe; }
+
+    /* Легенда в углу */
+    .legend {
+      position: fixed;
+      bottom: 16px; left: 16px;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(6px);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 11px;
+      color: var(--muted);
+      z-index: 25;
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      flex-wrap: wrap;
+      box-shadow: var(--shadow);
+    }
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .line-solid { width: 22px; height: 2px; background: #334155; }
+    .line-dashed { width: 22px; height: 0; border-top: 2px dashed #64748b; }
+  </style>
+</head>
+<body>
+
+  <!-- Верхняя панель -->
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-badge">СФЕРА КУЛЬТУРЫ РФ</span>
+      <span>Интерактивная схема управления (2026)</span>
+    </div>
+
+    <div class="nav-pills">
+      <button class="pill" onclick="fitBoard()">Вся схема</button>
+      <button class="pill" onclick="focusArea(550, 40, 0.85)">1–2. Президент и АП</button>
+      <button class="pill" onclick="focusArea(550, 420, 0.85)">3–4. Парламент и Правительство</button>
+      <button class="pill" onclick="focusArea(520, 740, 0.82)">5. Минкультуры и смежные</button>
+      <button class="pill" onclick="focusArea(520, 1340, 0.85)">6. Тамбовская область и МСУ</button>
+      <button class="pill" onclick="focusArea(1680, 120, 0.88)">Статистика и KPI</button>
+      <button class="pill" onclick="focusArea(1680, 780, 0.88)">Выводы советника</button>
+    </div>
+
+    <div class="zoom-controls">
+      <button class="zoom-btn" onclick="zoomStep(-0.12)" title="Уменьшить">−</button>
+      <span class="zoom-val" id="zoom-val">70%</span>
+      <button class="zoom-btn" onclick="zoomStep(0.12)" title="Увеличить">+</button>
+    </div>
+  </header>
+
+  <!-- Бесконечный холст -->
+  <div id="viewport">
+    <div id="board">
+      <!-- SVG-линии -->
+      <svg id="edges-svg" viewBox="0 0 2400 1900">
+        <defs>
+          <marker id="arrow-solid" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155" />
+          </marker>
+          <marker id="arrow-dashed" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b" />
+          </marker>
+        </defs>
+        <g id="edges-layer"></g>
+      </svg>
+
+      <!-- Зоны уровней -->
+      <div class="zone" style="left: 60px; top: 40px; width: 1520px; height: 340px;">
+        <div class="zone-title">Уровень 1–2 · Президент РФ и Администрация Президента</div>
+      </div>
+      <div class="zone" style="left: 60px; top: 410px; width: 1520px; height: 290px;">
+        <div class="zone-title">Уровень 3–4 · Федеральное Собрание, Контроль и Правительство РФ</div>
+      </div>
+      <div class="zone" style="left: 60px; top: 730px; width: 1520px; height: 570px;">
+        <div class="zone-title">Уровень 5 · Профильный и смежные ФОИВы, подведы, терорганы и загранконтур</div>
+      </div>
+      <div class="zone" style="left: 60px; top: 1330px; width: 1520px; height: 480px;">
+        <div class="zone-title">Уровень 6 · Регион и МСУ (на примере Тамбовской области и г. Тамбова)</div>
+      </div>
+
+      <!-- Контейнер узлов (рендерится из JS) -->
+      <div id="nodes-layer"></div>
+
+      <!-- АНАЛИТИЧЕСКИЙ БЛОК 1: СТАТИСТИКА И ПОКАЗАТЕЛИ -->
+      <div class="analytics-card" style="left: 1640px; top: 40px; width: 680px;">
+        <h3>📊 Статистика и показатели сферы (2025–2027)</h3>
+        <div class="kpi-grid">
+          <div class="kpi-box">
+            <div class="kpi-num">~285 млрд ₽</div>
+            <div class="kpi-label">Федеральный бюджет по разделу «Культура, кинематография» на 2026 год (в 2025 — ~233 млрд ₽)</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-num">308,3 млрд ₽</div>
+            <div class="kpi-label">План федерального бюджета на 2027 год (рост до 351 млрд ₽ к 2029 г.)</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-num">47,8 млрд ₽</div>
+            <div class="kpi-label">Поддержка отечественного кино на 2027–2029 гг. (цель: 56% зрителей российских фильмов)</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-num">&gt; 850 тыс.</div>
+            <div class="kpi-label">Занятых в государственных и муниципальных учреждениях культуры по РФ</div>
+          </div>
+        </div>
+
+        <div class="bar-row">
+          <div class="bar-meta"><span>Наццель (Указ № 309): рост посещаемости культуры</span><span>В работе (нацпроект «Семья»)</span></div>
+          <div class="bar-track"><div class="bar-fill" style="width: 78%;"></div></div>
+        </div>
+        <div class="bar-row">
+          <div class="bar-meta"><span>Охват молодёжи «Пушкинской картой» (14–22 года)</span><span>&gt; 10 млн пользователей</span></div>
+          <div class="bar-track"><div class="bar-fill" style="width: 84%; background: #0f766e;"></div></div>
+        </div>
+        <div class="bar-row">
+          <div class="bar-meta"><span>Доля зрителей российского кино в прокате (ориентир)</span><span>Цель: 56%</span></div>
+          <div class="bar-track"><div class="bar-fill" style="width: 56%; background: #b45309;"></div></div>
+        </div>
+      </div>
+
+      <!-- АНАЛИТИЧЕСКИЙ БЛОК 2: ЗАМЕТКИ И ВЫВОДЫ СОВЕТНИКА -->
+      <div class="analytics-card" style="left: 1640px; top: 470px; width: 680px;">
+        <h3>🧠 Заметки и выводы советника министра</h3>
+
+        <div class="insight-item">
+          <div class="insight-title">1. Разрыв управленческого контура между ведомствами</div>
+          <div class="insight-text">
+            Сфера фрагментирована: базовая культура — в Минкульте, архивы с 2016 года выведены напрямую под Президента (Росархив), культурный туризм — в Минэкономразвития, книгоиздание и платформа «Пушкинской карты» — в Минцифре, а гранты параллельно распределяют Минкульт и ПФКИ. Единая стратегия требует постоянной ручной межведомственной координации.
+          </div>
+        </div>
+
+        <div class="insight-item">
+          <div class="insight-title">2. Бюджетный перекос между федеральным центром и МСУ</div>
+          <div class="insight-text">
+            Федеральные учреждения в Москве и Санкт-Петербурге обеспечены стабильно, тогда как на уровне муниципалитетов (сельские ДК, библиотеки, ДШИ) сохраняется дефицит местных бюджетов, высокий износ зданий и зависимость от федеральных субсидий на капремонт.
+          </div>
+        </div>
+
+        <div class="insight-item">
+          <div class="insight-title">3. Бюрократический барьер в охране памятников (ОКН)</div>
+          <div class="insight-text">
+            Избыточно долгие и дорогие процедуры согласования реставрации и государственной историко-культурной экспертизы отпугивают частных инвесторов. В итоге региональные объекты культурного наследия ветшают быстрее, чем реставрируются за счёт бюджета.
+          </div>
+        </div>
+
+        <div class="insight-item">
+          <div class="insight-title">4. Кадровый голод в регионах и формальный KPI по зарплатам</div>
+          <div class="insight-text">
+            Целевые показатели по оплате труда работников культуры на местах часто закрываются за счёт совмещения ставок. Приток молодых специалистов в муниципальные школы искусств и дома культуры остаётся слабым (программа «Земский работник культуры» решает проблему лишь точечно).
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Легенда -->
+  <div class="legend">
+    <div class="legend-item"><span class="line-solid"></span> Прямое подчинение / курирование</div>
+    <div class="legend-item"><span class="line-dashed"></span> Взаимодействие / контроль / смежный контур</div>
+    <div class="legend-item">💡 <strong>Клик по любой карточке</strong> — полномочия и ссылки на НПА</div>
+  </div>
+
+  <!-- Боковая панель деталей -->
+  <aside id="drawer">
+    <div class="drawer-head">
+      <div>
+        <div id="d-tag" style="font-size:11px;font-weight:700;color:#64748b;text-transform:uppercase;"></div>
+        <h2 id="d-title" style="font-size:17px;font-weight:800;margin-top:3px;line-height:1.25;"></h2>
+      </div>
+      <button class="drawer-close" onclick="closeDrawer()" title="Закрыть">✕</button>
+    </div>
+    <div class="drawer-body" id="d-body"></div>
+  </aside>
+
+  <script>
+    // ДАННЫЕ УЗЛОВ СХЕМЫ
+    const NODES = [
+      // Уровень 1-2: Президент и АП
+      {
+        id: "president",
+        x: 640, y: 75, w: 340,
+        color: "c-navy",
+        tag: "Уровень 1 · Глава государства",
+        title: "Президент Российской Федерации",
+        sub: "В. В. Путин · Определяет основы государственной культурной политики и наццели",
+        details: {
+          lead: "В. В. Путин",
+          powers: [
+            "Утверждает Основы государственной культурной политики и стратегию развития отрасли.",
+            "Учреждает государственные премии и гранты Президента в области культуры и искусства.",
+            "Напрямую руководит Федеральным архивным агентством (Росархивом)."
+          ],
+          npa: [
+            { label: "Указ № 808 (Основы культ. политики)", url: "http://www.kremlin.ru/acts/bank/39208" },
+            { label: "Указ № 809 (Традиционные ценности)", url: "http://www.kremlin.ru/acts/bank/48502" },
+            { label: "Указ № 309 (Наццели до 2030/2036)", url: "http://www.kremlin.ru/acts/bank/50542" }
+          ]
+        }
+      },
+      {
+        id: "ap",
+        x: 110, y: 215, w: 360,
+        color: "c-blue",
+        tag: "Уровень 2 · Администрация Президента",
+        title: "Управление Президента по общественным проектам",
+        sub: "Начальник — С. Г. Новиков · Советник Президента — Е. А. Ямпольская",
+        details: {
+          lead: "С. Г. Новиков (начальник УПОП), Е. А. Ямпольская (советник Президента)",
+          powers: [
+            "Обеспечивает деятельность Президента в сфере культуры, просвещения и общественных проектов.",
+            "Курирует повестку традиционных духовно-нравственных ценностей и патриотического воспитания.",
+            "Взаимодействует с Президентским фондом культурных инициатив (ПФКИ)."
+          ],
+          npa: [
+            { label: "Положение об УПОП (kremlin.ru)", url: "http://www.kremlin.ru/structure/administration/departments" }
+          ]
+        }
+      },
+      {
+        id: "council",
+        x: 1130, y: 215, w: 390,
+        color: "c-blue",
+        tag: "Уровень 2 · Консультативный орган",
+        title: "Совет при Президенте РФ по культуре",
+        sub: "Преобразован Указом от 06.10.2025 · Последнее заседание: 25 марта 2026 г.",
+        details: {
+          lead: "Председатель — Президент РФ; секретарь — Е. А. Ямпольская",
+          powers: [
+            "Подготовка предложений по ключевым направлениям культурной политики и госпремиям.",
+            "Повестка заседания 25.03.2026 (Кремль): поддержка детских и юношеских культурных проектов, охрана наследия, развитие региональной инфраструктуры.",
+            "По итогам утверждён Перечень поручений Президента № Пр-1583 от 26.06.2026."
+          ],
+          npa: [
+            { label: "Совет по культуре (kremlin.ru)", url: "http://www.kremlin.ru/events/councils/by-council/7" },
+            { label: "Поручения № Пр-1583 от 26.06.2026", url: "https://www.consultant.ru/document/cons_doc_LAW_537918/" }
+          ]
+        }
+      },
+
+      // Уровень 3-4: Парламент, Контроль, Правительство
+      {
+        id: "parliament",
+        x: 100, y: 460, w: 350,
+        color: "c-slate",
+        tag: "Уровень 3 · Законодательная власть",
+        title: "Федеральное Собрание РФ",
+        sub: "Комитет ГД по культуре · Комитет СФ по науке, образованию и культуре",
+        details: {
+          lead: "Госдума: О. М. Казакова · Совет Федерации: Л. С. Гумерова",
+          powers: [
+            "Принятие федеральных законов о культуре, музейном фонде, библиотечном деле и охране ОКН.",
+            "Утверждение федерального бюджета по разделу «Культура, кинематография».",
+            "Парламентский контроль за исполнением госпрограмм в сфере культуры."
+          ],
+          npa: [
+            { label: "Основы законодательства о культуре (№ 3612-1)", url: "https://www.consultant.ru/document/cons_doc_LAW_1870/" },
+            { label: "ФЗ № 73-ФЗ «Об объектах культурного наследия»", url: "https://www.consultant.ru/document/cons_doc_LAW_37318/" }
+          ]
+        }
+      },
+      {
+        id: "government",
+        x: 630, y: 450, w: 360,
+        color: "c-navy",
+        tag: "Уровень 4 · Исполнительная власть",
+        title: "Правительство РФ и Аппарат",
+        sub: "Вице-премьер Т. А. Голикова · Департамент культуры, спорта, туризма и нацполитики",
+        details: {
+          lead: "Заместитель Председателя Правительства РФ — Т. А. Голикова",
+          powers: [
+            "Координирует работу Минкультуры РФ и утверждает госпрограмму «Развитие культуры».",
+            "Распределяет межбюджетные трансферты и субсидии субъектам РФ.",
+            "Департамент Аппарата Правительства обеспечивает экспертизу проектов постановлений и распоряжений."
+          ],
+          npa: [
+            { label: "Госпрограмма «Развитие культуры»", url: "https://culture.gov.ru/" },
+            { label: "Постановление № 590 (Положение о Минкультуры)", url: "https://www.consultant.ru/document/cons_doc_LAW_117393/" }
+          ]
+        }
+      },
+      {
+        id: "chambers",
+        x: 1150, y: 460, w: 370,
+        color: "c-slate",
+        tag: "Уровень 3 · Внешний аудит и общество",
+        title: "Счётная палата и Общественная палата РФ",
+        sub: "Аудит эффективности расходов на культуру · Комиссия ОП по культуре",
+        details: {
+          lead: "Счётная палата (департамент аудита соцсферы) · ОП РФ (Комиссия по культуре и сохранению духовного наследия)",
+          powers: [
+            "Счётная палата: проверка целевого расходования средств нацпроектов, реставрации и субсидий кино.",
+            "Общественная палата: общественная экспертиза законопроектов, защита памятников и работа с НКО."
+          ],
+          npa: [
+            { label: "ФЗ № 41-ФЗ «О Счётной палате РФ»", url: "https://www.consultant.ru/document/cons_doc_LAW_144621/" },
+            { label: "ФЗ № 32-ФЗ «Об Общественной палате РФ»", url: "https://www.consultant.ru/document/cons_doc_LAW_52651/" }
+          ]
+        }
+      },
+
+      // Уровень 5: Минкультуры, структура, смежные, подведы
+      {
+        id: "minkult",
+        x: 610, y: 770, w: 400,
+        color: "c-red",
+        tag: "Уровень 5 · Профильный ФОИВ (ядро)",
+        title: "Министерство культуры РФ",
+        sub: "Министр — О. Б. Любимова · Выработка госполитики и нормативное регулирование",
+        details: {
+          lead: "О. Б. Любимова (Министр культуры РФ)",
+          powers: [
+            "1-й зам. С. Г. Обрывалин — охрана культурного наследия, реставрация, имущество и инвестиции.",
+            "Статс-секретарь — зам. Ж. В. Алексеева — нормотворчество, взаимодействие с парламентом, кадры.",
+            "Замминистра В. Б. Желонкин (назначен 27.11.2026) и профильные замы — кинематография, музеи, региональная политика, цифровизация и господдержка искусства.",
+            "Департаменты: кинематографии, музеев, госохраны ОКН, господдержки искусства, региональной политики и образования, экономики и финансов."
+          ],
+          npa: [
+            { label: "Официальный сайт Минкультуры РФ", url: "https://culture.gov.ru/" },
+            { label: "Положение о Минкультуры (ПП РФ № 590)", url: "https://www.consultant.ru/document/cons_doc_LAW_117393/" }
+          ]
+        }
+      },
+      {
+        id: "rosarchiv",
+        x: 90, y: 780, w: 320,
+        color: "c-amber",
+        tag: "Смежный ФОИВ (прямо под Президентом)",
+        title: "Росархив (Федеральное архивное агентство)",
+        sub: "Выведен из Минкульта в 2016 г. · Управление Архивным фондом РФ",
+        details: {
+          lead: "А. Н. Артизов (руководитель Росархива)",
+          powers: [
+            "Нормативное регулирование и госуслуги в сфере архивного дела.",
+            "Подчиняется напрямую Президенту РФ, взаимодействует с Минкультуры по историко-культурным проектам."
+          ],
+          npa: [
+            { label: "Указ Президента № 149 (переподчинение Росархива)", url: "http://www.kremlin.ru/acts/bank/40687" }
+          ]
+        }
+      },
+      {
+        id: "adjacent",
+        x: 1170, y: 770, w: 360,
+        color: "c-amber",
+        tag: "Смежные ФОИВы и фонды",
+        title: "Минцифры · Минэк · Минстрой · ПФКИ",
+        sub: "Книгоиздание и «Пушкинская карта» · Культурный туризм · Стройка · Гранты",
+        details: {
+          lead: "Межведомственный контур поддержки культуры",
+          powers: [
+            "Минцифры РФ: книгоиздание, СМИ, цифровая инфраструктура «Пушкинской карты».",
+            "Минэкономразвития РФ: развитие культурно-познавательного туризма (после упразднения Ростуризма).",
+            "Минстрой РФ: строительство и капремонт крупных объектов культуры.",
+            "ПФКИ (Президентский фонд культурных инициатив): грантовая поддержка креативных и культурных проектов."
+          ],
+          npa: [
+            { label: "Сайт ПФКИ (фондкультурныхинициатив.рф)", url: "https://фондкультурныхинициатив.рф/" }
+          ]
+        }
+      },
+      {
+        id: "podvedy",
+        x: 110, y: 1030, w: 410,
+        color: "c-red",
+        tag: "Подведомственные организации",
+        title: "ФГБУК, творческие вузы и фонды",
+        sub: "Эрмитаж, Третьяковка, Большой театр, РГБ, ВГИК, ГИТИС, РОСИЗО, Фонд кино",
+        details: {
+          lead: "Сеть федеральных учреждений культуры и образования",
+          powers: [
+            "Федеральные музеи, театры, библиотеки и цирки (Эрмитаж, ГТГ, Большой, Мариинский, РГБ, Росгосцирк).",
+            "Творческие вузы: ВГИК, ГИТИС, МГК им. Чайковского, Академия им. Гнесиных.",
+            "Институты развития и операторы: Фонд кино, Росконцерт, РОСИЗО, Госфильмофонд."
+          ],
+          npa: [
+            { label: "Перечень подведомственных организаций", url: "https://culture.gov.ru/about/subordinate_organizations/" }
+          ]
+        }
+      },
+      {
+        id: "terorgany",
+        x: 590, y: 1030, w: 420,
+        color: "c-red",
+        tag: "Территориальные органы",
+        title: "8 управлений Минкультуры по федеральным округам",
+        sub: "ЦФО, СЗФО, ЮФО, СКФО, ПФО, УФО, СФО, ДФО · Контроль и надзор",
+        details: {
+          lead: "Межрегиональные территориальные управления (в т.ч. Управление по ЦФО для Тамбовской обл.)",
+          powers: [
+            "Государственный контроль за вывозом и ввозом культурных ценностей.",
+            "Надзор за соблюдением законодательства в сфере охраны объектов культурного наследия.",
+            "Аттестация экспертов по культурным ценностям."
+          ],
+          npa: [
+            { label: "Территориальные органы Минкультуры РФ", url: "https://culture.gov.ru/about/territorial_bodies/" }
+          ]
+        }
+      },
+      {
+        id: "foreign",
+        x: 1080, y: 1030, w: 430,
+        color: "c-purple",
+        tag: "Загранаппарат (через МИД и Россотрудничество)",
+        title: "Внешнекультурный контур РФ",
+        sub: "Атташе по культуре в посольствах МИД РФ · Русские дома (Россотрудничество)",
+        details: {
+          lead: "Собственной загрансети у Минкульта нет — работа идёт через МИД и Россотрудничество",
+          powers: [
+            "Проведение «Русских сезонов», обменных выставок и гастролей за рубежом.",
+            "Продвижение русского языка и культуры через сеть «Русских домов» в мире."
+          ],
+          npa: [
+            { label: "Россотрудничество (rs.gov.ru)", url: "https://rs.gov.ru/" }
+          ]
+        }
+      },
+
+      // Уровень 6: Регион (Тамбовская область) и МСУ
+      {
+        id: "tambov_gov",
+        x: 570, y: 1370, w: 460,
+        color: "c-teal",
+        tag: "Уровень 6 · Субъект РФ (РОИВ)",
+        title: "Министерство культуры Тамбовской области",
+        sub: "И.о. министра — С. А. Чеботарёв (с 07.12.2026) · Глава региона — Е. А. Первышов",
+        details: {
+          lead: "С. А. Чеботарёв (и.о. министра культуры Тамбовской области)",
+          powers: [
+            "Реализация региональной культурной политики и госпрограммы развития культуры Тамбовской области.",
+            "Координация подготовки к 90-летию области (2027) и 250-летию Тамбовского наместничества (2029).",
+            "Методическое и финансовое содействие муниципальным учреждениям (субсидии на ДК и ДШИ)."
+          ],
+          npa: [
+            { label: "Сайт Минкультуры Тамбовской области", url: "https://cult.tmbreg.ru/" }
+          ]
+        }
+      },
+      {
+        id: "tambov_inst",
+        x: 110, y: 1580, w: 420,
+        color: "c-teal",
+        tag: "Областные подведомственные учреждения",
+        title: "Ключевые учреждения Тамбовской области",
+        sub: "Тамбовский драмтеатр · Музей-усадьба С. В. Рахманинова «Ивановка» · Библиотека им. Пушкина",
+        details: {
+          lead: "Областная сеть театров, музеев и библиотек",
+          powers: [
+            "ТОГАУК «Тамбовтеатр» (драматический и кукольный театры), «Тамбовконцерт».",
+            "Музей-заповедник С. В. Рахманинова «Ивановка», Тамбовский областной краеведческий музей, картинная галерея.",
+            "Тамбовская областная универсальная научная библиотека им. А. С. Пушкина."
+          ],
+          npa: [
+            { label: "Учреждения культуры области", url: "https://cult.tmbreg.ru/" }
+          ]
+        }
+      },
+      {
+        id: "tambov_msu",
+        x: 610, y: 1580, w: 440,
+        color: "c-teal",
+        tag: "Уровень 6 · Местное самоуправление (МСУ)",
+        title: "Комитет культуры администрации г. Тамбова",
+        sub: "Председатель — Л. В. Литовкина · Городская сеть ДШИ, библиотек и ДК",
+        details: {
+          lead: "Л. В. Литовкина (председатель комитета культуры администрации г. Тамбова)",
+          powers: [
+            "Организация библиотечного обслуживания, досуга и дополнительного образования детей в сфере искусств.",
+            "Управление муниципальными ДК («Знамя труда»), детскими музыкальными и художественными школами, парками.",
+            "Аналогично устроены отделы культуры в администрациях муниципальных округов области (Мичуринск, Моршанск, Рассказово и др.)."
+          ],
+          npa: [
+            { label: "Комитет культуры г. Тамбова", url: "https://city.tambov.gov.ru/departments/komitet-kultury" },
+            { label: "ФЗ № 131-ФЗ (Полномочия МСУ в культуре)", url: "https://www.consultant.ru/document/cons_doc_LAW_44571/" }
+          ]
+        }
+      },
+      {
+        id: "tambov_okn",
+        x: 1120, y: 1580, w: 400,
+        color: "c-slate",
+        tag: "Смежный РОИВ Тамбовской области",
+        title: "Департамент по госохране ОКН области",
+        sub: "Отдельный региональный орган по охране памятников истории и культуры",
+        details: {
+          lead: "Департамент по государственной охране объектов культурного наследия Тамбовской области",
+          powers: [
+            "Ведение регионального реестра памятников, выдача заданий на реставрацию.",
+            "Взаимодействие с Минкультуры области и Управлением Минкультуры РФ по ЦФО."
+          ],
+          npa: [
+            { label: "Портал Правительства Тамбовской области", url: "https://www.tambov.gov.ru/" }
+          ]
+        }
+      }
+    ];
+
+    // СВЯЗИ МЕЖДУ УЗЛАМИ (solid = подчинение/курирование, dashed = взаимодействие/контроль)
+    const EDGES = [
+      { from: "president", to: "ap", type: "solid" },
+      { from: "president", to: "council", type: "solid" },
+      { from: "president", to: "government", type: "solid" },
+      { from: "president", to: "rosarchiv", type: "solid" },
+      { from: "parliament", to: "government", type: "dashed" },
+      { from: "chambers", to: "government", type: "dashed" },
+      { from: "chambers", to: "minkult", type: "dashed" },
+      { from: "government", to: "minkult", type: "solid" },
+      { from: "rosarchiv", to: "minkult", type: "dashed" },
+      { from: "adjacent", to: "minkult", type: "dashed" },
+      { from: "minkult", to: "podvedy", type: "solid" },
+      { from: "minkult", to: "terorgany", type: "solid" },
+      { from: "minkult", to: "foreign", type: "dashed" },
+      { from: "terorgany", to: "tambov_gov", type: "dashed" },
+      { from: "minkult", to: "tambov_gov", type: "solid" },
+      { from: "tambov_gov", to: "tambov_inst", type: "solid" },
+      { from: "tambov_gov", to: "tambov_msu", type: "dashed" },
+      { from: "tambov_gov", to: "tambov_okn", type: "dashed" }
+    ];
+
+    const nodesLayer = document.getElementById("nodes-layer");
+    const edgesLayer = document.getElementById("edges-layer");
+    const nodeMap = {};
+
+    // Рендер узлов
+    NODES.forEach(n => {
+      const el = document.createElement("div");
+      el.className = `node ${n.color}`;
+      el.style.left = n.x + "px";
+      el.style.top = n.y + "px";
+      el.style.width = n.w + "px";
+      el.dataset.id = n.id;
+      el.innerHTML = `
+        <div class="node-tag">${n.tag}</div>
+        <div class="node-title">${n.title}</div>
+        <div class="node-sub">${n.sub}</div>
+        <div class="node-hint">Подробнее и НПА →</div>
+      `;
+      el.addEventListener("click", (e) => {
+        e.stopPropagation();
+        openDrawer(n, el);
+      });
+      nodesLayer.appendChild(el);
+      nodeMap[n.id] = { data: n, el };
+    });
+
+    // Рендер связей после отрисовки размеров
+    function renderEdges() {
+      edgesLayer.innerHTML = "";
+      EDGES.forEach(edge => {
+        const a = nodeMap[edge.from];
+        const b = nodeMap[edge.to];
+        if (!a || !b) return;
+
+        const ax = a.data.x + a.data.w / 2;
+        const ay = a.data.y + a.el.offsetHeight / 2;
+        const bx = b.data.x + b.data.w / 2;
+        const by = b.data.y + b.el.offsetHeight / 2;
+
+        let x1 = ax, y1 = ay, x2 = bx, y2 = by;
+
+        // Точки выхода из границ карточек
+        if (Math.abs(by - ay) > Math.abs(bx - ax) * 0.45) {
+          if (by > ay) {
+            y1 = a.data.y + a.el.offsetHeight;
+            y2 = b.data.y;
+          } else {
+            y1 = a.data.y;
+            y2 = b.data.y + b.el.offsetHeight;
+          }
+        } else {
+          if (bx > ax) {
+            x1 = a.data.x + a.data.w;
+            x2 = b.data.x;
+          } else {
+            x1 = a.data.x;
+            x2 = b.data.x + b.data.w;
+          }
+        }
+
+        const midY = (y1 + y2) / 2;
+        const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        const d = `M ${x1} ${y1} C ${x1} ${midY}, ${x2} ${midY}, ${x2} ${y2}`;
+        path.setAttribute("d", d);
+        path.setAttribute("fill", "none");
+        path.setAttribute("stroke", edge.type === "solid" ? "#334155" : "#64748b");
+        path.setAttribute("stroke-width", edge.type === "solid" ? "2" : "1.8");
+        if (edge.type === "dashed") {
+          path.setAttribute("stroke-dasharray", "6 5");
+          path.setAttribute("marker-end", "url(#arrow-dashed)");
+        } else {
+          path.setAttribute("marker-end", "url(#arrow-solid)");
+        }
+        edgesLayer.appendChild(path);
+      });
+    }
+
+    // Боковая панель деталей
+    const drawer = document.getElementById("drawer");
+    let activeEl = null;
+
+    function openDrawer(node, el) {
+      if (activeEl) activeEl.classList.remove("active");
+      activeEl = el;
+      el.classList.add("active");
+
+      document.getElementById("d-tag").textContent = node.tag;
+      document.getElementById("d-title").textContent = node.title;
+
+      const powersHtml = node.details.powers.map(p => `<li>${p}</li>`).join("");
+      const npaHtml = node.details.npa.map(l => `<a class="npa-link" href="${l.url}" target="_blank" rel="noopener noreferrer">↗ ${l.label}</a>`).join("");
+
+      document.getElementById("d-body").innerHTML = `
+        <div class="drawer-section">
+          <h4>Руководство / Состав</h4>
+          <p><strong>${node.details.lead}</strong></p>
+        </div>
+        <div class="drawer-section">
+          <h4>Ключевые полномочия и структура</h4>
+          <ul>${powersHtml}</ul>
+        </div>
+        <div class="drawer-section">
+          <h4>Нормативная база и ресурсы</h4>
+          <div>${npaHtml}</div>
+        </div>
+      `;
+      drawer.classList.add("open");
+    }
+
+    function closeDrawer() {
+      drawer.classList.remove("open");
+      if (activeEl) activeEl.classList.remove("active");
+      activeEl = null;
+    }
+
+    // Pan & Zoom логика холста
+    const viewport = document.getElementById("viewport");
+    const board = document.getElementById("board");
+    const zoomVal = document.getElementById("zoom-val");
+
+    let scale = 0.65;
+    let panX = 20;
+    let panY = 20;
+    let isDragging = false;
+    let startX = 0, startY = 0;
+
+    function applyTransform() {
+      board.style.transform = `translate(${panX}px, ${panY}px) scale(${scale})`;
+      zoomVal.textContent = Math.round(scale * 100) + "%";
+    }
+
+    function zoomStep(delta) {
+      const rect = viewport.getBoundingClientRect();
+      zoomAt(rect.width / 2, rect.height / 2, delta);
+    }
+
+    function zoomAt(cx, cy, delta) {
+      const prev = scale;
+      scale = Math.min(1.4, Math.max(0.32, scale + delta));
+      const ratio = scale / prev;
+      panX = cx - (cx - panX) * ratio;
+      panY = cy - (cy - panY) * ratio;
+      applyTransform();
+    }
+
+    function fitBoard() {
+      const rect = viewport.getBoundingClientRect();
+      const sX = (rect.width - 40) / 2360;
+      const sY = (rect.height - 40) / 1860;
+      scale = Math.min(sX, sY, 0.9);
+      panX = (rect.width - 2360 * scale) / 2;
+      panY = (rect.height - 1860 * scale) / 2;
+      applyTransform();
+    }
+
+    function focusArea(bx, by, targetScale = 0.85) {
+      const rect = viewport.getBoundingClientRect();
+      scale = targetScale;
+      panX = rect.width / 2 - bx * scale;
+      panY = 40 - by * scale;
+      applyTransform();
+    }
+
+    viewport.addEventListener("mousedown", (e) => {
+      if (e.target.closest(".node") || e.target.closest(".analytics-card")) return;
+      isDragging = true;
+      viewport.classList.add("grabbing");
+      startX = e.clientX - panX;
+      startY = e.clientY - panY;
+    });
+
+    window.addEventListener("mousemove", (e) => {
+      if (!isDragging) return;
+      panX = e.clientX - startX;
+      panY = e.clientY - startY;
+      applyTransform();
+    });
+
+    window.addEventListener("mouseup", () => {
+      isDragging = false;
+      viewport.classList.remove("grabbing");
+    });
+
+    viewport.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      const rect = viewport.getBoundingClientRect();
+      const delta = e.deltaY < 0 ? 0.08 : -0.08;
+      zoomAt(e.clientX - rect.left, e.clientY - rect.top, delta);
+    }, { passive: false });
+
+    viewport.addEventListener("click", (e) => {
+      if (!e.target.closest(".node")) closeDrawer();
+    });
+
+    window.addEventListener("load", () => {
+      renderEdges();
+      fitBoard();
+    });
+    window.addEventListener("resize", renderEdges);
+  </script>
+</body>
+</html>
